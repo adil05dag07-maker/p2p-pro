@@ -260,7 +260,7 @@ function p2pReplay(list=entries,method=p2pSettings.method){
    const q=Number(x.qty)||0,avail=lots.reduce((a,l)=>a+l.remaining,0),sellKnown=Math.min(q,avail),short=Math.max(0,q-avail),netProceeds=(Number(x.amount)||0)-(Number(x.fee)||0),alloc=[];
    if(method==='fifo'){let need=sellKnown;for(const l of lots){if(need<=1e-8)break;const take=Math.min(need,l.remaining);if(take>0){l.remaining-=take;need-=take;alloc.push({lot:l,qty:take,cost:take*l.unit})}}}
    else{for(const l of lots){if(l.remaining<=1e-8||sellKnown<=0)continue;const take=avail?sellKnown*l.remaining/avail:0;if(take>0){l.remaining-=take;alloc.push({lot:l,qty:take,cost:take*l.unit})}}}
-   const cost=alloc.reduce((a,z)=>a+z.cost,0);for(const z of alloc)z.lot.realizedProfit+=(netProceeds*(sellKnown?z.qty/sellKnown:0))-z.cost;
+   const cost=alloc.reduce((a,z)=>a+z.cost,0);if(short<=1e-8)for(const z of alloc)z.lot.realizedProfit+=(netProceeds*(q?z.qty/q:0))-z.cost;
    sales.push({op:x,cost,profit:short>1e-8?null:netProceeds-cost,short,alloc});
   }
  }
@@ -270,7 +270,7 @@ inventory=function(list=entries){const r=p2pReplay(list,'weighted');return {qty:
 function p2pTurnover(list=entries){return list.filter(x=>x.type==='Покупка').reduce((a,x)=>a+(Number(x.amount)||0),0)}
 function p2pBlocks(v=p2pTurnover()){return Math.max(0,Math.ceil(v/Math.max(1,p2pSettings.limit))-1)}
 function p2pSetUI(){for(const [id,v] of Object.entries({sBuyFee:p2pSettings.buyFee,sSellFee:p2pSettings.sellFee,sTax:p2pSettings.tax,sLimit:p2pSettings.limit,sAccount:p2pSettings.accountCost,sMethod:p2pSettings.method,sOpenQty:p2pSettings.openingQty,sOpenCost:p2pSettings.openingCost}))$(id).value=v;$('sBuyDeduct').checked=p2pSettings.buyDeduct;$('aMethod').value=p2pSettings.method}
-function p2pReadSettings(){p2pSettings={buyFee:p2pNum('sBuyFee'),sellFee:p2pNum('sSellFee'),tax:p2pNum('sTax'),buyDeduct:$('sBuyDeduct').checked,limit:p2pNum('sLimit'),accountCost:p2pNum('sAccount'),method:$('sMethod').value,openingQty:p2pNum('sOpenQty'),openingCost:p2pNum('sOpenCost')};$('limit').value=p2pSettings.limit;$('accountPrice').value=p2pSettings.accountCost;p2pPersist();renderAll();renderAll()}
+function p2pReadSettings(){p2pSettings={buyFee:p2pNum('sBuyFee'),sellFee:p2pNum('sSellFee'),tax:p2pNum('sTax'),buyDeduct:$('sBuyDeduct').checked,limit:p2pNum('sLimit'),accountCost:p2pNum('sAccount'),method:$('sMethod').value,openingQty:p2pNum('sOpenQty'),openingCost:p2pNum('sOpenCost')};$('limit').value=p2pSettings.limit;$('accountPrice').value=p2pSettings.accountCost;p2pPersist();renderAll()}
 renderCalc=function(){
  const a=p2pNum('buyAmount'),q=p2pNum('buyQty'),bf=a*p2pSettings.buyFee/100,netq=p2pSettings.buyDeduct?q*(1-p2pSettings.buyFee/100):q,extra=Math.max(0,p2pBlocks(p2pTurnover()+a)-p2pBlocks())*p2pSettings.accountCost,base=a+(p2pSettings.buyDeduct?0:bf)+extra,be=netq?base/(1-p2pSettings.sellFee/100)/netq:0,margin=p2pNum('spread')/100,target=netq?base*(1+margin/(1-p2pSettings.tax/100))/(1-p2pSettings.sellFee/100)/netq:0;
  $('buyRate').textContent=q?p2pRub(a/q):'—';$('buyFee').textContent=p2pRub(bf);$('effectiveBuy').textContent=netq?p2pRub((a+(p2pSettings.buyDeduct?0:bf)+extra)/netq):'—';$('breakEven').textContent=netq?p2pFmt(be)+' ₽':'—';$('targetPrice').textContent=netq?p2pFmt(target)+' ₽':'—';$('targetTotal').textContent=netq?p2pRub(target*netq):'—';$('targetAccounts').textContent=extra?p2pRub(extra):'0 ₽';
