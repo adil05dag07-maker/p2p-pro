@@ -14,7 +14,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2a3a52;--muted:#9aabc1;--text:#f3f6fb;--green:#39d98a;--red:#ff6b76;--blue:#78aaff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom));}
 header{padding:18px 4px 12px;display:flex;align-items:center;justify-content:space-between}h1{font-size:25px;margin:0;letter-spacing:.3px}.tag{font-size:11px;color:var(--green);border:1px solid #28694f;padding:5px 8px;border-radius:20px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0 16px}nav button{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:11px 4px;border-radius:12px;font-size:13px}nav button.active{background:#203653;color:white;border-color:#4775aa}
+nav{display:flex;gap:6px;overflow-x:auto;margin:8px 0 16px;padding-bottom:3px}nav button{white-space:nowrap;flex:0 0 auto}nav button{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:11px 4px;border-radius:12px;font-size:13px}nav button.active{background:#203653;color:white;border-color:#4775aa}
 section{display:none}section.active{display:block}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0}.card h2{font-size:17px;margin:0 0 13px}.sub{color:var(--muted);font-size:12px;line-height:1.45}
 label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1727;color:var(--text);font-size:16px;outline:none}input:focus{border-color:var(--blue)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel2);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.metric strong{font-size:19px;overflow-wrap:anywhere}.big{font-size:29px!important}.green{color:var(--green)}.red{color:var(--red)}
@@ -28,11 +28,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 </style>
 </head>
 <body>
-<header><h1> P2P PRO </h1><span class="tag">ЛИЧНЫЙ КАЛЬКУЛЯТОР</span></header>
+<header><h1> P2P PRO </h1><span class="tag" id="storageStatus">LOCAL FIRST</span></header>
 <nav>
 <button class="active" data-tab="calc">Калькулятор</button>
 <button data-tab="journal">Журнал</button>
 <button data-tab="report">Отчёт</button>
+<button data-tab="import">Импорт CSV</button>
+<button data-tab="analytics">Аналитика</button>
+<button data-tab="settings">Настройки</button>
 </nav>
 
 <section id="calc" class="active">
@@ -40,10 +43,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <h2>Планирование покупки</h2>
 <div class="grid">
 <div><label>Сумма покупки, ₽</label><input id="buyAmount" type="number" inputmode="decimal" value="100000"></div>
-<div><label>Количество USDT</label><input id="buyQty" type="number" inputmode="decimal" value="1200"></div>
+<div><label>Количество USDT до комиссии</label><input id="buyQty" type="number" inputmode="decimal" value="1200"></div>
 </div>
 <div class="row"><span>Курс покупки</span><b id="buyRate">—</b></div>
-<div class="row"><span>Комиссия покупки (3%)</span><b id="buyFee">—</b></div>
+<div class="row"><span>Удержание комиссии покупки</span><b id="buyFee">—</b></div>
 <div class="row"><span>Эффективная цена покупки</span><b id="effectiveBuy">—</b></div>
 <hr>
 <h2>Цель продажи</h2>
@@ -126,7 +129,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <button class="primary" id="reportCsv">Скачать отчёт CSV</button>
 </div>
 </section>
-<footer>P2P PRO · Первая веб-версия · Данные хранятся локально на устройстве</footer>
+
+<section id="import">
+<div class="card"><h2>Импорт отчёта P2P</h2><p class="sub">Выбери CSV. Сначала появится предварительная проверка; журнал изменится только после подтверждения. Сопоставление — по Order Number. Совпадающие записи не перезаписываются.</p><div class="grid"><div><label>Начало периода</label><input id="csvFrom" type="date"></div><div><label>Конец периода</label><input id="csvTo" type="date"></div></div><label>Файл CSV</label><input id="csvImportFile" type="file" accept=".csv,text/csv"><div id="csvImportPreview" class="sub">Файл не выбран.</div></div>
+<div class="card"><h2>История импортов</h2><div id="csvImportHistory" class="sub">Импортов пока нет.</div></div>
+</section>
+<section id="analytics">
+<div class="card"><h2>Финансовая аналитика</h2><label>Период</label><select id="aPeriod"><option value="all">Всё время</option><option value="day">Сегодня</option><option value="month">Текущий месяц</option><option value="oct">Октябрь 2026</option><option value="nov">Ноябрь 2026</option><option value="dec">Декабрь 2026</option></select><label>Метод себестоимости</label><select id="aMethod"><option value="weighted">Средневзвешенный</option><option value="fifo">FIFO по партиям</option></select><div class="grid"><div class="metric"><small>Покупки</small><strong id="aBuys">0 ₽</strong></div><div class="metric"><small>Продажи</small><strong id="aSells">0 ₽</strong></div><div class="metric"><small>Прибыль до налога</small><strong id="aGross">0 ₽</strong></div><div class="metric"><small>Налоговая модель</small><strong id="aTax">0 ₽</strong></div></div><div class="metric"><small>Чистая прибыль</small><strong id="aNet" class="big green">0 ₽</strong></div><div id="aWarnings" class="notice hidden"></div><div class="row"><span>Самая прибыльная продажа</span><b id="aBestSale">—</b></div><div class="row"><span>Самая прибыльная партия закупки</span><b id="aBestBuy">—</b></div><div id="aDaily" class="sub"></div></div>
+<div class="card"><h2>Остаток по партиям</h2><div id="aLots" class="sub">Нет данных.</div></div>
+<div class="card"><h2>Прибыль по сделкам</h2><div id="aTrades" class="sub">Нет продаж.</div><hr><h2>Прибыль по месяцам</h2><div id="aMonths" class="sub">Нет данных.</div></div>
+</section>
+<section id="settings">
+<div class="card"><h2>Комиссии и налоговая модель</h2><div class="grid"><div><label>Комиссия покупки, %</label><input id="sBuyFee" type="number" step=".01"></div><div><label>Комиссия продажи, %</label><input id="sSellFee" type="number" step=".01"></div><div><label>Расчётный налог, %</label><input id="sTax" type="number" step=".1"></div><div><label>Метод себестоимости</label><select id="sMethod"><option value="weighted">Средневзвешенный</option><option value="fifo">FIFO по партиям</option></select></div></div><label><input id="sBuyDeduct" type="checkbox" checked style="width:auto"> Комиссия покупки удерживается в USDT</label></div>
+<div class="card"><h2>Лимиты исходящих платежей</h2><div class="grid"><div><label>Бесплатный лимит, ₽</label><input id="sLimit" type="number"></div><div><label>Стоимость следующего лимита, ₽</label><input id="sAccount" type="number"></div></div><p class="sub">Лимиты рассчитываются по исходящим платежам на покупку USDT, а не по входящим продажам.</p></div>
+<div class="card"><h2>Начальный остаток</h2><div class="grid"><div><label>Начальный USDT</label><input id="sOpenQty" type="number" step=".000001"></div><div><label>Себестоимость, ₽</label><input id="sOpenCost" type="number" step=".01"></div></div></div>
+<div class="card"><h2>Резервная копия</h2><button class="secondary" id="backupExport" style="width:100%">Скачать полную копию</button><label>Восстановить копию JSON</label><input id="backupImport" type="file" accept=".json,application/json"><div id="backupInfo" class="sub">Хранилище: IndexedDB + резервное копирование.</div></div>
+</section>
+<footer>P2P PRO · Local First · Работа офлайн</footer>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -218,5 +237,85 @@ $('reportCsv').onclick=()=>downloadCsv('p2p-pro-report.csv',entries);
 $('clearData').onclick=()=>{if(confirm('Удалить всю историю операций без возможности восстановления?')){entries=[];save();renderAll()}};
 renderAll();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+
+<script>
+/* P2P PRO: Local First, safe CSV import and expanded analytics */
+const P2P_DB='p2p_pro_local_v2', P2P_KEY='p2p_pro_transactions_v1';
+let p2pDB=null, p2pSettings={buyFee:3,sellFee:1.6,tax:13,buyDeduct:true,limit:500000,accountCost:50,method:'weighted',openingQty:0,openingCost:0}, p2pImports=[];
+const p2pFmt=n=>(Number(n)||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const p2pRub=n=>p2pFmt(n)+' ₽';
+const p2pNum=id=>Math.max(0,Number($(id).value)||0);
+const p2pId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function p2pOpenDB(){return new Promise((ok,no)=>{const r=indexedDB.open(P2P_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('state'))r.result.createObjectStore('state',{keyPath:'id'})};r.onsuccess=()=>{p2pDB=r.result;ok()};r.onerror=()=>no(r.error)})}
+function p2pPersist(){try{localStorage.setItem(P2P_KEY,JSON.stringify(entries))}catch(e){}if(!p2pDB)return Promise.resolve();return new Promise((ok,no)=>{const t=p2pDB.transaction('state','readwrite');t.objectStore('state').put({id:'main',entries,settings:p2pSettings,imports:p2pImports});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+const p2pOriginalSave=save;
+save=function(){return p2pPersist()};
+function p2pReplay(list=entries,method=p2pSettings.method){
+ const lots=[];if(p2pSettings.openingQty>0)lots.push({id:'opening',label:'Начальный остаток',qty:p2pSettings.openingQty,remaining:p2pSettings.openingQty,unit:p2pSettings.openingQty?p2pSettings.openingCost/p2pSettings.openingQty:0,realizedProfit:0});
+ const sales=[],sorted=[...list].sort((a,b)=>new Date(a.date)-new Date(b.date));
+ for(const x of sorted){
+  if(x.type==='Покупка'){const q=Number(x.qty)||0;if(q>0){const cost=(Number(x.amount)||0)+(Number(x.fee)||0);lots.push({id:x.orderNumber||x.id||p2pId(),label:x.orderNumber||new Date(x.date).toLocaleDateString('ru-RU'),qty:q,remaining:q,unit:cost/q,realizedProfit:0})}}
+  if(x.type==='Продажа'){
+   const q=Number(x.qty)||0,avail=lots.reduce((a,l)=>a+l.remaining,0),sellKnown=Math.min(q,avail),short=Math.max(0,q-avail),netProceeds=(Number(x.amount)||0)-(Number(x.fee)||0),alloc=[];
+   if(method==='fifo'){let need=sellKnown;for(const l of lots){if(need<=1e-8)break;const take=Math.min(need,l.remaining);if(take>0){l.remaining-=take;need-=take;alloc.push({lot:l,qty:take,cost:take*l.unit})}}}
+   else{for(const l of lots){if(l.remaining<=1e-8||sellKnown<=0)continue;const take=avail?sellKnown*l.remaining/avail:0;if(take>0){l.remaining-=take;alloc.push({lot:l,qty:take,cost:take*l.unit})}}}
+   const cost=alloc.reduce((a,z)=>a+z.cost,0);if(short<=1e-8)for(const z of alloc)z.lot.realizedProfit+=(netProceeds*(q?z.qty/q:0))-z.cost;
+   sales.push({op:x,cost,profit:short>1e-8?null:netProceeds-cost,short,alloc});
+  }
+ }
+ return {lots,sales,qty:lots.reduce((a,l)=>a+l.remaining,0),cost:lots.reduce((a,l)=>a+l.remaining*l.unit,0)};
+}
+inventory=function(list=entries){const r=p2pReplay(list,'weighted');return {qty:r.qty,cost:r.cost,avg:r.qty?r.cost/r.qty:0}};
+function p2pTurnover(list=entries){return list.filter(x=>x.type==='Покупка').reduce((a,x)=>a+(Number(x.amount)||0),0)}
+function p2pBlocks(v=p2pTurnover()){return Math.max(0,Math.ceil(v/Math.max(1,p2pSettings.limit))-1)}
+function p2pSetUI(){for(const [id,v] of Object.entries({sBuyFee:p2pSettings.buyFee,sSellFee:p2pSettings.sellFee,sTax:p2pSettings.tax,sLimit:p2pSettings.limit,sAccount:p2pSettings.accountCost,sMethod:p2pSettings.method,sOpenQty:p2pSettings.openingQty,sOpenCost:p2pSettings.openingCost}))$(id).value=v;$('sBuyDeduct').checked=p2pSettings.buyDeduct;$('aMethod').value=p2pSettings.method}
+function p2pReadSettings(){p2pSettings={buyFee:p2pNum('sBuyFee'),sellFee:p2pNum('sSellFee'),tax:p2pNum('sTax'),buyDeduct:$('sBuyDeduct').checked,limit:p2pNum('sLimit'),accountCost:p2pNum('sAccount'),method:$('sMethod').value,openingQty:p2pNum('sOpenQty'),openingCost:p2pNum('sOpenCost')};$('limit').value=p2pSettings.limit;$('accountPrice').value=p2pSettings.accountCost;$('aMethod').value=p2pSettings.method;p2pPersist();renderAll()}
+renderCalc=function(){
+ const a=p2pNum('buyAmount'),q=p2pNum('buyQty'),bf=a*p2pSettings.buyFee/100,netq=p2pSettings.buyDeduct?q*(1-p2pSettings.buyFee/100):q,extra=Math.max(0,p2pBlocks(p2pTurnover()+a)-p2pBlocks())*p2pSettings.accountCost,base=a+(p2pSettings.buyDeduct?0:bf)+extra,be=netq?base/(1-p2pSettings.sellFee/100)/netq:0,margin=p2pNum('spread')/100,target=netq?base*(1+margin/(1-p2pSettings.tax/100))/(1-p2pSettings.sellFee/100)/netq:0;
+ $('buyRate').textContent=q?p2pRub(a/q):'—';$('buyFee').textContent=p2pSettings.buyDeduct?p2pFmt(q*p2pSettings.buyFee/100)+' USDT':p2pRub(bf);$('effectiveBuy').textContent=netq?p2pRub((a+(p2pSettings.buyDeduct?0:bf)+extra)/netq):'—';$('breakEven').textContent=netq?p2pFmt(be)+' ₽':'—';$('targetPrice').textContent=netq?p2pFmt(target)+' ₽':'—';$('targetTotal').textContent=netq?p2pRub(target*netq):'—';$('targetAccounts').textContent=extra?p2pRub(extra):'0 ₽';
+ const inv=inventory(),sa=p2pNum('sellAmount'),sq=p2pNum('sellQty'),fee=sa*p2pSettings.sellFee/100,profit=sa-fee-sq*inv.avg;$('sellRate').textContent=sq?p2pRub(sa/sq):'—';$('sellFee').textContent=p2pRub(fee);$('previewNet').textContent=inv.qty&&sq<=inv.qty?p2pRub(profit-Math.max(0,profit)*p2pSettings.tax/100):'Нет остатка в журнале';$('previewNet').className=profit>=0?'green':'red';
+};
+renderJournal=function(){
+ const inv=inventory();$('balance').textContent=p2pFmt(inv.qty)+' USDT';$('avgCost').textContent=inv.qty?p2pRub(inv.avg):'—';$('turnover').textContent=p2pRub(p2pTurnover());$('usedAccounts').textContent=p2pBlocks(p2pTurnover());$('balanceHint').textContent=mode==='Покупка'?'Комиссия покупки удерживается в USDT согласно настройкам.':'Доступно: '+p2pFmt(inv.qty)+' USDT.';
+ const list=$('entriesList');list.innerHTML='';if(!entries.length){list.textContent='Пока операций нет.';return}
+ [...entries].reverse().forEach(x=>{const d=document.createElement('div');d.className='deal';const l=document.createElement('div'),r=document.createElement('div');const title=document.createElement('b');title.textContent=x.type;const sm=document.createElement('small');sm.textContent=new Date(x.date).toLocaleString('ru-RU')+(x.qty?' · '+p2pFmt(x.qty)+' USDT':'')+(x.orderNumber?' · '+x.orderNumber:'');l.append(title,sm);const amount=document.createElement('strong');amount.textContent=p2pRub(x.amount);const fee=document.createElement('small');fee.textContent='Комиссия '+p2pRub(x.fee||0)+(x.feeUsdt?' · '+p2pFmt(x.feeUsdt)+' USDT':'');r.append(amount,fee);const edit=document.createElement('button');edit.className='secondary';edit.textContent='Изменить';edit.onclick=()=>{const a=prompt('Сумма ₽',String(x.amount||0));if(a===null)return;const q=prompt('Количество USDT',String(x.qty||0));if(q===null)return;x.amount=Math.max(0,Number(a)||0);x.qty=Math.max(0,Number(q)||0);save();renderAll()};const del=document.createElement('button');del.className='secondary danger';del.textContent='Удалить';del.onclick=()=>{if(confirm('Удалить эту запись?')){entries=entries.filter(y=>y!==x);save();renderAll()}};r.append(edit,del);d.append(l,r);list.append(d)})
+};
+addEntry=function(){
+ const amount=p2pNum('entryAmount'),grossQty=p2pNum('entryQty');if(!amount||!grossQty){alert('Укажи сумму и количество USDT.');return}const inv=inventory(),type=mode;if(type==='Продажа'&&grossQty>inv.qty+1e-8){alert('Недостаточно USDT. Доступно '+p2pFmt(inv.qty));return}
+ const date=new Date().toISOString(),fee=type==='Покупка'?(p2pSettings.buyDeduct?0:amount*p2pSettings.buyFee/100):amount*p2pSettings.sellFee/100,qty=type==='Покупка'&&p2pSettings.buyDeduct?grossQty*(1-p2pSettings.buyFee/100):grossQty;
+ const op={id:p2pId(),type,amount,qty,fee,feeUsdt:0,date,costBasis:0,profit:0,orderNumber:'',note:''};if(type==='Продажа'){op.costBasis=grossQty*inv.avg;op.profit=amount-fee-op.costBasis}
+ const before=p2pBlocks();entries.push(op);const after=p2pBlocks();if(after>before)entries.push({id:p2pId(),type:'Расход на лимит',amount:(after-before)*p2pSettings.accountCost,qty:0,fee:0,date,note:'Автоматический расход на лимит'});save();$('entryAmount').value='';$('entryQty').value='';renderAll()
+};
+renderReport=function(){
+ const p=$('period').value,now=new Date(),ops=entries.filter(x=>{const d=new Date(x.date);if(p==='all')return true;if(p==='day')return d.toDateString()===now.toDateString();if(p==='week'){const z=new Date(now);z.setDate(z.getDate()-6);z.setHours(0,0,0,0);return d>=z}return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+ const r=p2pReplay(entries),ids=new Set(ops.map(x=>x.id)),sales=r.sales.filter(x=>ids.has(x.op.id)),buys=ops.filter(x=>x.type==='Покупка'),sell=ops.filter(x=>x.type==='Продажа'),exp=ops.filter(x=>x.type==='Расход на лимит').reduce((a,x)=>a+x.amount,0),fees=ops.reduce((a,x)=>a+(x.fee||0),0),gross=sales.filter(x=>x.profit!==null).reduce((a,x)=>a+x.profit,0)-exp,tax=Math.max(0,gross)*p2pSettings.tax/100;
+ $('rBuy').textContent=p2pRub(buys.reduce((a,x)=>a+x.amount,0));$('rSell').textContent=p2pRub(sell.reduce((a,x)=>a+x.amount,0));$('rFees').textContent=p2pRub(fees);$('rAccounts').textContent=p2pRub(exp);$('rBeforeTax').textContent=p2pRub(gross);$('rTax').textContent=p2pRub(tax);$('rNet').textContent=p2pRub(gross-tax)
+};
+function p2pParseCSV(t){const first=t.split(/\r?\n/,1)[0],sep=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';let rows=[],row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='"'){if(q&&t[i+1]==='"'){cell+='"';i++}else q=!q}else if(c===sep&&!q){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);const h=(rows.shift()||[]).map(x=>x.trim().replace(/^\uFEFF/,''));return rows.map(r=>Object.fromEntries(h.map((x,i)=>[x,(r[i]||'').trim()])))}
+let p2pCandidate=null;
+$('csvImportFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=p2pParseCSV(await f.text()),required=['Order Number','Ad Type','Net Crypto Amount','Paid Fee Crypto Amount','Fiat Amount','Price'],missing=required.filter(x=>!(rows[0]||{}).hasOwnProperty(x));if(missing.length){$('csvImportPreview').textContent='Не найдены поля: '+missing.join(', ');return}
+ const from=$('csvFrom').value?new Date($('csvFrom').value+'T00:00:00Z'):null,to=$('csvTo').value?new Date($('csvTo').value+'T23:59:59Z'):null;const parsed=rows.map(x=>{const feeU=Number(x['Paid Fee Crypto Amount'])||0,price=Number(x.Price)||0;return {id:'csv-'+x['Order Number'],type:x['Ad Type']==='PURCHASE'?'Покупка':x['Ad Type']==='SALE'?'Продажа':'',amount:Number(x['Fiat Amount'])||0,qty:Number(x['Net Crypto Amount'])||0,fee:feeU*price,feeUsdt:feeU,price,date:x['Completion Time']||x['Creation Time'],orderNumber:x['Order Number'],note:'Импорт CSV · '+(x['Payment Method']||''),source:'csv',raw:x}}).filter(x=>x.type&&x.orderNumber&&(!from||new Date(x.date)>=from)&&(!to||new Date(x.date)<=to));
+ const old=new Map(entries.filter(x=>x.orderNumber).map(x=>[x.orderNumber,x]));let add=0,match=0,review=0,conflicts=[];for(const x of parsed){const o=old.get(x.orderNumber);if(!o)add++;else{match++;if(o.type!==x.type||Math.abs((o.amount||0)-x.amount)>.01||Math.abs((o.qty||0)-x.qty)>.00001){review++;conflicts.push({orderNumber:x.orderNumber,old:o,new:x})}}}
+ p2pCandidate={file:f.name,rows:parsed,add,match,review,conflicts};$('csvImportPreview').innerHTML='';const p=document.createElement('div');p.className='notice';p.textContent='Найдено '+parsed.length+' сделок. Новых: '+add+'. Уже есть: '+match+'. Требуют проверки: '+review+'. Комиссия из файла в USDT сохранена отдельно и переведена в RUB-эквивалент для расчёта себестоимости/прибыли.';$('csvImportPreview').append(p);if(review){const w=document.createElement('div');w.className='notice';w.textContent='Расхождения: '+conflicts.slice(0,12).map(c=>c.orderNumber+' (журнал: '+p2pFmt(c.old.qty)+' USDT / '+p2pRub(c.old.amount)+'; файл: '+p2pFmt(c.new.qty)+' USDT / '+p2pRub(c.new.amount)+')').join('; ')+'. Существующие записи не будут заменены.';$('csvImportPreview').append(w)}const b=document.createElement('button');b.className='primary';b.textContent='Подтвердить импорт новых сделок';b.onclick=async()=>{const keys=new Set(entries.map(x=>x.orderNumber).filter(Boolean));let n=0;const before=p2pBlocks();for(const x of p2pCandidate.rows)if(!keys.has(x.orderNumber)){entries.push(x);keys.add(x.orderNumber);n++}const after=p2pBlocks();if(after>before)entries.push({id:p2pId(),type:'Расход на лимит',amount:(after-before)*p2pSettings.accountCost,qty:0,fee:0,date:new Date().toISOString(),note:'Автоматический расход после импорта'});p2pImports.push({file:p2pCandidate.file,date:new Date().toISOString(),added:n,matched:p2pCandidate.match,review:p2pCandidate.review,conflicts:p2pCandidate.conflicts});await p2pPersist();p2pCandidate=null;renderAll();p2pRenderExtra();$('csvImportPreview').textContent='Импорт завершён. Добавлено: '+n+'. Совпадений: '+match+'. Расхождений: '+review+'. Повторный импорт не создаст дубликаты.'};$('csvImportPreview').append(b)
+};
+function p2pRenderExtra(){
+ const period=$('aPeriod').value,now=new Date(),ops=entries.filter(x=>{const d=new Date(x.date);return period==='all'||(period==='day'&&d.toDateString()===now.toDateString())||(period==='month'&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())||(period==='oct'&&d.getFullYear()===2026&&d.getMonth()===9)||(period==='nov'&&d.getFullYear()===2026&&d.getMonth()===10)||(period==='dec'&&d.getFullYear()===2026&&d.getMonth()===11)}),all=p2pReplay(entries,$('aMethod').value),ids=new Set(ops.map(x=>x.id)),sales=all.sales.filter(x=>ids.has(x.op.id)),buy=ops.filter(x=>x.type==='Покупка'),sell=ops.filter(x=>x.type==='Продажа'),expenses=ops.filter(x=>x.type==='Расход на лимит').reduce((a,x)=>a+x.amount,0),gross=sales.filter(x=>x.profit!==null).reduce((a,x)=>a+x.profit,0)-expenses,tax=Math.max(0,gross)*p2pSettings.tax/100;
+ $('aBuys').textContent=p2pRub(buy.reduce((a,x)=>a+x.amount,0));$('aSells').textContent=p2pRub(sell.reduce((a,x)=>a+x.amount,0));$('aGross').textContent=p2pRub(gross);$('aTax').textContent=p2pRub(tax);$('aNet').textContent=p2pRub(gross-tax);$('aNet').className='big '+(gross-tax>=0?'green':'red');
+ const warning=$('aWarnings');const short=all.sales.filter(x=>x.short>1e-6);warning.classList.toggle('hidden',!short.length);if(short.length)warning.textContent='Не хватает начального остатка для части продаж: '+short.map(x=>(x.op.orderNumber||new Date(x.op.date).toLocaleDateString('ru-RU'))+' — '+p2pFmt(x.short)+' USDT').join('; ')+'. Приложение не добавляет недостающие монеты автоматически.';
+ $('aLots').innerHTML='';all.lots.filter(x=>x.remaining>1e-8).forEach(l=>{const d=document.createElement('div');d.className='row';const a=document.createElement('span');a.textContent=l.label+' · '+p2pFmt(l.remaining)+' USDT';const b=document.createElement('b');b.textContent=p2pRub(l.unit)+'/USDT';d.append(a,b);$('aLots').append(d)});$('aTrades').innerHTML='';sales.forEach(x=>{const d=document.createElement('div');d.className='row';const a=document.createElement('span');a.textContent=(x.op.orderNumber||new Date(x.op.date).toLocaleDateString('ru-RU'))+' · '+p2pFmt(x.op.qty)+' USDT';const b=document.createElement('b');b.textContent=x.profit===null?'Нужен начальный остаток':p2pRub(x.profit);b.className=x.profit===null?'amber':(x.profit>=0?'green':'red');d.append(a,b);$('aTrades').append(d)});$('aMonths').innerHTML='';const months={};for(const x of all.sales){if(x.profit===null)continue;const d=new Date(x.op.date),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');months[k]=(months[k]||0)+x.profit}Object.entries(months).sort().forEach(([k,v])=>{const d=document.createElement('div');d.className='row';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=p2pRub(v);d.append(a,b);$('aMonths').append(d)});
+ const bestSale=[...sales].filter(x=>x.profit!==null).sort((a,b)=>b.profit-a.profit)[0];$('aBestSale').textContent=bestSale?p2pRub(bestSale.profit)+' · '+(bestSale.op.orderNumber||new Date(bestSale.op.date).toLocaleDateString('ru-RU')):'—';
+ const bestBuy=[...all.lots].filter(x=>x.realizedProfit!==undefined&&x.id!=='opening').sort((a,b)=>b.realizedProfit-a.realizedProfit)[0];$('aBestBuy').textContent=bestBuy?p2pRub(bestBuy.realizedProfit)+' · '+bestBuy.label:'—';
+ const daily={};for(const x of all.sales){if(x.profit===null)continue;const k=new Date(x.op.date).toLocaleDateString('ru-RU');daily[k]=(daily[k]||0)+x.profit}$('aDaily').innerHTML='<h3>Прибыль по дням</h3>';Object.entries(daily).sort().slice(-14).forEach(([k,v])=>{const d=document.createElement('div');d.className='row';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=p2pRub(v);d.append(a,b);$('aDaily').append(d)});
+ $('csvImportHistory').innerHTML='';if(!p2pImports.length)$('csvImportHistory').textContent='Импортов пока нет.';p2pImports.forEach(x=>{const d=document.createElement('div');d.className='row';d.textContent=x.file+' · '+x.added+' новых · '+x.matched+' совпадений · '+x.review+' на проверку';$('csvImportHistory').append(d)})
+}
+const oldRenderAll=renderAll;renderAll=function(){oldRenderAll();p2pRenderExtra()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));renderAll()});
+$('addEntry').onclick=addEntry;$('limit').addEventListener('change',()=>{$('sLimit').value=$('limit').value;p2pReadSettings()});$('accountPrice').addEventListener('change',()=>{$('sAccount').value=$('accountPrice').value;p2pReadSettings()});$('aPeriod').onchange=p2pRenderExtra;$('aMethod').onchange=()=>{$('sMethod').value=$('aMethod').value;p2pSettings.method=$('aMethod').value;p2pPersist();p2pRenderExtra()};
+['sBuyFee','sSellFee','sTax','sLimit','sAccount','sMethod','sOpenQty','sOpenCost','sBuyDeduct'].forEach(id=>$(id).addEventListener('change',p2pReadSettings));
+$('backupExport').onclick=()=>{const data={app:'P2P PRO',version:2,entries,settings:p2pSettings,imports:p2pImports,exportedAt:new Date().toISOString()};const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='p2p-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('backupImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.entries))throw Error('Файл не похож на резервную копию P2P PRO');if(!confirm('Заменить текущие данные резервной копией?'))return;entries=x.entries;p2pSettings={...p2pSettings,...x.settings};p2pImports=x.imports||[];await p2pPersist();p2pSetUI();renderAll();$('backupInfo').textContent='Копия восстановлена.'}catch(err){alert(err.message)}};
+async function p2pInit(){try{await p2pOpenDB();const r=await new Promise((ok,no)=>{const q=p2pDB.transaction('state').objectStore('state').get('main');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});if(r){if(Array.isArray(r.entries)&&r.entries.length)entries=r.entries;else if(!entries.length)entries=r.entries||[];p2pSettings={...p2pSettings,...r.settings};p2pImports=r.imports||[]}entries=entries.map((x,i)=>({...x,id:x.id||('migrated-'+i)}));await p2pPersist();if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});$('storageStatus').textContent='INDEXEDDB';}catch(e){$('storageStatus').textContent='LOCAL STORAGE';console.warn(e)}p2pSetUI();renderAll()}
+p2pInit();
 </script>
 </body></html>
