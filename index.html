@@ -43,9 +43,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <h2>Планирование покупки</h2>
 <div class="grid">
 <div><label>Сумма покупки, ₽</label><input id="buyAmount" type="number" inputmode="decimal" value="100000"></div>
-<div><label>Количество USDT до комиссии</label><input id="buyQty" type="number" inputmode="decimal" value="1200"></div>
+<div><label>Цена покупки за 1 USDT, ₽</label><input id="buyRateInput" type="number" inputmode="decimal" value="83.50" step="0.0001"></div>
 </div>
 <div class="row"><span>Курс покупки</span><b id="buyRate">—</b></div>
+<div class="row"><span>Получено USDT после комиссии</span><b id="buyNetQty">—</b></div>
 <div class="row"><span>Удержание комиссии покупки</span><b id="buyFee">—</b></div>
 <div class="row"><span>Эффективная цена покупки</span><b id="effectiveBuy">—</b></div>
 <hr>
@@ -63,7 +64,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <h2>Проверить конкретную продажу</h2>
 <div class="grid">
 <div><label>Сумма продажи, ₽</label><input id="sellAmount" type="number" inputmode="decimal" value="110000"></div>
-<div><label>Количество USDT</label><input id="sellQty" type="number" inputmode="decimal" value="1200"></div>
+<div><label>Цена продажи за 1 USDT, ₽</label><input id="sellRateInput" type="number" inputmode="decimal" value="88.00" step="0.0001"></div>
 </div>
 <div class="row"><span>Курс продажи</span><b id="sellRate">—</b></div>
 <div class="row"><span>Комиссия продажи (1,6%)</span><b id="sellFee">—</b></div>
@@ -88,8 +89,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <button class="secondary" id="sellMode">Продажа</button>
 </div>
 <label>Сумма операции, ₽</label><input id="entryAmount" type="number" inputmode="decimal" placeholder="Например, 100000">
-<label>Количество USDT</label><input id="entryQty" type="number" inputmode="decimal" placeholder="Например, 1200">
-<p id="balanceHint" class="sub">Покупка увеличивает остаток USDT.</p>
+<label>Цена за 1 USDT, ₽</label><input id="entryRate" type="number" inputmode="decimal" step="0.0001" placeholder="Например, 83.50">
+<input id="entryQty" type="hidden">
+<p id="balanceHint" class="sub">Введи сумму операции и цену за 1 USDT. Количество монет рассчитается автоматически.</p>
 <button class="primary" id="addEntry">Подтвердить и записать операцию</button>
 <div class="notice">Записи сохраняются на этом устройстве в браузере. Не очищайте данные Safari, если хотите сохранить журнал. Регулярно экспортируйте резервную копию CSV.</div>
 </div>
@@ -229,7 +231,7 @@ function addEntry(){
 }
 function renderAll(){renderCalc();renderJournal();renderReport()}
 document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));$(btn.dataset.tab).classList.add('active');renderAll()}));
-['buyAmount','buyQty','spread','sellAmount','sellQty','limit','accountPrice'].forEach(id=>$(id).addEventListener('input',renderAll));
+['buyAmount','buyRateInput','spread','sellAmount','sellRateInput','limit','accountPrice'].forEach(id=>$(id).addEventListener('input',renderAll));
 $('buyMode').onclick=()=>{mode='Покупка';renderJournal()};$('sellMode').onclick=()=>{mode='Продажа';renderJournal()};
 $('addEntry').onclick=addEntry;$('period').onchange=renderReport;
 $('exportCsv').onclick=()=>downloadCsv('p2p-pro-operations.csv',entries);
@@ -272,9 +274,9 @@ function p2pBlocks(v=p2pTurnover()){return Math.max(0,Math.ceil(v/Math.max(1,p2p
 function p2pSetUI(){for(const [id,v] of Object.entries({sBuyFee:p2pSettings.buyFee,sSellFee:p2pSettings.sellFee,sTax:p2pSettings.tax,sLimit:p2pSettings.limit,sAccount:p2pSettings.accountCost,sMethod:p2pSettings.method,sOpenQty:p2pSettings.openingQty,sOpenCost:p2pSettings.openingCost}))$(id).value=v;$('sBuyDeduct').checked=p2pSettings.buyDeduct;$('aMethod').value=p2pSettings.method}
 function p2pReadSettings(){p2pSettings={buyFee:p2pNum('sBuyFee'),sellFee:p2pNum('sSellFee'),tax:p2pNum('sTax'),buyDeduct:$('sBuyDeduct').checked,limit:p2pNum('sLimit'),accountCost:p2pNum('sAccount'),method:$('sMethod').value,openingQty:p2pNum('sOpenQty'),openingCost:p2pNum('sOpenCost')};$('limit').value=p2pSettings.limit;$('accountPrice').value=p2pSettings.accountCost;$('aMethod').value=p2pSettings.method;p2pPersist();renderAll()}
 renderCalc=function(){
- const a=p2pNum('buyAmount'),q=p2pNum('buyQty'),bf=a*p2pSettings.buyFee/100,netq=p2pSettings.buyDeduct?q*(1-p2pSettings.buyFee/100):q,extra=Math.max(0,p2pBlocks(p2pTurnover()+a)-p2pBlocks())*p2pSettings.accountCost,base=a+(p2pSettings.buyDeduct?0:bf)+extra,be=netq?base/(1-p2pSettings.sellFee/100)/netq:0,margin=p2pNum('spread')/100,target=netq?base*(1+margin/(1-p2pSettings.tax/100))/(1-p2pSettings.sellFee/100)/netq:0;
- $('buyRate').textContent=q?p2pRub(a/q):'—';$('buyFee').textContent=p2pSettings.buyDeduct?p2pFmt(q*p2pSettings.buyFee/100)+' USDT':p2pRub(bf);$('effectiveBuy').textContent=netq?p2pRub((a+(p2pSettings.buyDeduct?0:bf)+extra)/netq):'—';$('breakEven').textContent=netq?p2pFmt(be)+' ₽':'—';$('targetPrice').textContent=netq?p2pFmt(target)+' ₽':'—';$('targetTotal').textContent=netq?p2pRub(target*netq):'—';$('targetAccounts').textContent=extra?p2pRub(extra):'0 ₽';
- const inv=inventory(),sa=p2pNum('sellAmount'),sq=p2pNum('sellQty'),fee=sa*p2pSettings.sellFee/100,profit=sa-fee-sq*inv.avg;$('sellRate').textContent=sq?p2pRub(sa/sq):'—';$('sellFee').textContent=p2pRub(fee);$('previewNet').textContent=inv.qty&&sq<=inv.qty?p2pRub(profit-Math.max(0,profit)*p2pSettings.tax/100):'Нет остатка в журнале';$('previewNet').className=profit>=0?'green':'red';
+ const a=p2pNum('buyAmount'),rate=p2pNum('buyRateInput'),grossQty=rate?a/rate:0,bf=a*p2pSettings.buyFee/100,netq=p2pSettings.buyDeduct?grossQty*(1-p2pSettings.buyFee/100):grossQty,extra=Math.max(0,p2pBlocks(p2pTurnover()+a)-p2pBlocks())*p2pSettings.accountCost,base=a+(p2pSettings.buyDeduct?0:bf)+extra,be=netq?base/(1-p2pSettings.sellFee/100)/netq:0,margin=p2pNum('spread')/100,target=netq?base*(1+margin/(1-p2pSettings.tax/100))/(1-p2pSettings.sellFee/100)/netq:0;
+ $('buyQty').value=grossQty||'';$('buyRate').textContent=rate?p2pRub(rate):'—';$('buyNetQty').textContent=netq?p2pFmt(netq)+' USDT':'—';$('buyFee').textContent=p2pSettings.buyDeduct?p2pFmt(grossQty*p2pSettings.buyFee/100)+' USDT':p2pRub(bf);$('effectiveBuy').textContent=netq?p2pRub((a+(p2pSettings.buyDeduct?0:bf)+extra)/netq):'—';$('breakEven').textContent=netq?p2pFmt(be)+' ₽':'—';$('targetPrice').textContent=netq?p2pFmt(target)+' ₽':'—';$('targetTotal').textContent=netq?p2pRub(target*netq):'—';$('targetAccounts').textContent=extra?p2pRub(extra):'0 ₽';
+ const sa=p2pNum('sellAmount'),sr=p2pNum('sellRateInput'),sq=sr?sa/sr:0,inv=inventory(),fee=sa*p2pSettings.sellFee/100,profit=sa-fee-sq*inv.avg;$('sellQty').value=sq||'';$('sellRate').textContent=sr?p2pRub(sr):'—';$('sellFee').textContent=p2pRub(fee);$('previewNet').textContent=inv.qty&&sq<=inv.qty?p2pRub(profit-Math.max(0,profit)*p2pSettings.tax/100):'Нет остатка в журнале';$('previewNet').className=profit>=0?'green':'red';
 };
 renderJournal=function(){
  const inv=inventory();$('balance').textContent=p2pFmt(inv.qty)+' USDT';$('avgCost').textContent=inv.qty?p2pRub(inv.avg):'—';$('turnover').textContent=p2pRub(p2pTurnover());$('usedAccounts').textContent=p2pBlocks(p2pTurnover());$('balanceHint').textContent=mode==='Покупка'?'Комиссия покупки удерживается в USDT согласно настройкам.':'Доступно: '+p2pFmt(inv.qty)+' USDT.';
@@ -282,10 +284,10 @@ renderJournal=function(){
  [...entries].reverse().forEach(x=>{const d=document.createElement('div');d.className='deal';const l=document.createElement('div'),r=document.createElement('div');const title=document.createElement('b');title.textContent=x.type;const sm=document.createElement('small');sm.textContent=new Date(x.date).toLocaleString('ru-RU')+(x.qty?' · '+p2pFmt(x.qty)+' USDT':'')+(x.orderNumber?' · '+x.orderNumber:'');l.append(title,sm);const amount=document.createElement('strong');amount.textContent=p2pRub(x.amount);const fee=document.createElement('small');fee.textContent='Комиссия '+p2pRub(x.fee||0)+(x.feeUsdt?' · '+p2pFmt(x.feeUsdt)+' USDT':'');r.append(amount,fee);const edit=document.createElement('button');edit.className='secondary';edit.textContent='Изменить';edit.onclick=()=>{const a=prompt('Сумма ₽',String(x.amount||0));if(a===null)return;const q=prompt('Количество USDT',String(x.qty||0));if(q===null)return;x.amount=Math.max(0,Number(a)||0);x.qty=Math.max(0,Number(q)||0);save();renderAll()};const del=document.createElement('button');del.className='secondary danger';del.textContent='Удалить';del.onclick=()=>{if(confirm('Удалить эту запись?')){entries=entries.filter(y=>y!==x);save();renderAll()}};r.append(edit,del);d.append(l,r);list.append(d)})
 };
 addEntry=function(){
- const amount=p2pNum('entryAmount'),grossQty=p2pNum('entryQty');if(!amount||!grossQty){alert('Укажи сумму и количество USDT.');return}const inv=inventory(),type=mode;if(type==='Продажа'&&grossQty>inv.qty+1e-8){alert('Недостаточно USDT. Доступно '+p2pFmt(inv.qty));return}
- const date=new Date().toISOString(),fee=type==='Покупка'?(p2pSettings.buyDeduct?0:amount*p2pSettings.buyFee/100):amount*p2pSettings.sellFee/100,qty=type==='Покупка'&&p2pSettings.buyDeduct?grossQty*(1-p2pSettings.buyFee/100):grossQty;
- const op={id:p2pId(),type,amount,qty,fee,feeUsdt:0,date,costBasis:0,profit:0,orderNumber:'',note:''};if(type==='Продажа'){op.costBasis=grossQty*inv.avg;op.profit=amount-fee-op.costBasis}
- const before=p2pBlocks();entries.push(op);const after=p2pBlocks();if(after>before)entries.push({id:p2pId(),type:'Расход на лимит',amount:(after-before)*p2pSettings.accountCost,qty:0,fee:0,date,note:'Автоматический расход на лимит'});save();$('entryAmount').value='';$('entryQty').value='';renderAll()
+ const amount=p2pNum('entryAmount'),rate=p2pNum('entryRate'),qty=rate?amount/rate:0;if(!amount||!rate||!qty){alert('Укажи сумму операции и цену за 1 USDT.');return}const inv=inventory(),type=mode;if(type==='Продажа'&&qty>inv.qty+1e-8){alert('Недостаточно USDT. По указанной цене получится продать '+p2pFmt(qty)+' USDT, доступно '+p2pFmt(inv.qty));return}
+ const date=new Date().toISOString(),fee=type==='Покупка'?(p2pSettings.buyDeduct?0:amount*p2pSettings.buyFee/100):amount*p2pSettings.sellFee/100,grossQty=qty,netQty=type==='Покупка'&&p2pSettings.buyDeduct?grossQty*(1-p2pSettings.buyFee/100):grossQty;
+ const op={id:p2pId(),type,amount,qty:netQty,fee,feeUsdt:type==='Покупка'&&p2pSettings.buyDeduct?grossQty*p2pSettings.buyFee/100:0,price:rate,date,costBasis:0,profit:0,orderNumber:'',note:''};if(type==='Продажа'){op.costBasis=grossQty*inv.avg;op.profit=amount-fee-op.costBasis}
+ const before=p2pBlocks();entries.push(op);const after=p2pBlocks();if(after>before)entries.push({id:p2pId(),type:'Расход на лимит',amount:(after-before)*p2pSettings.accountCost,qty:0,fee:0,date,note:'Автоматический расход на лимит'});save();$('entryAmount').value='';$('entryRate').value='';renderAll()
 };
 renderReport=function(){
  const p=$('period').value,now=new Date(),ops=entries.filter(x=>{const d=new Date(x.date);if(p==='all')return true;if(p==='day')return d.toDateString()===now.toDateString();if(p==='week'){const z=new Date(now);z.setDate(z.getDate()-6);z.setHours(0,0,0,0);return d>=z}return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
@@ -311,7 +313,7 @@ function p2pRenderExtra(){
 }
 const oldRenderAll=renderAll;renderAll=function(){oldRenderAll();p2pRenderExtra()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));renderAll()});
-$('addEntry').onclick=addEntry;$('limit').addEventListener('change',()=>{$('sLimit').value=$('limit').value;p2pReadSettings()});$('accountPrice').addEventListener('change',()=>{$('sAccount').value=$('accountPrice').value;p2pReadSettings()});$('aPeriod').onchange=p2pRenderExtra;$('aMethod').onchange=()=>{$('sMethod').value=$('aMethod').value;p2pSettings.method=$('aMethod').value;p2pPersist();p2pRenderExtra()};
+$('addEntry').onclick=addEntry;$('entryAmount').addEventListener('input',()=>{const r=p2pNum('entryRate');$('entryQty').value=r?p2pNum('entryAmount')/r:''});$('entryRate').addEventListener('input',()=>{const r=p2pNum('entryRate');$('entryQty').value=r?p2pNum('entryAmount')/r:''});$('limit').addEventListener('change',()=>{$('sLimit').value=$('limit').value;p2pReadSettings()});$('accountPrice').addEventListener('change',()=>{$('sAccount').value=$('accountPrice').value;p2pReadSettings()});$('aPeriod').onchange=p2pRenderExtra;$('aMethod').onchange=()=>{$('sMethod').value=$('aMethod').value;p2pSettings.method=$('aMethod').value;p2pPersist();p2pRenderExtra()};
 ['sBuyFee','sSellFee','sTax','sLimit','sAccount','sMethod','sOpenQty','sOpenCost','sBuyDeduct'].forEach(id=>$(id).addEventListener('change',p2pReadSettings));
 $('backupExport').onclick=()=>{const data={app:'P2P PRO',version:2,entries,settings:p2pSettings,imports:p2pImports,exportedAt:new Date().toISOString()};const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='p2p-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('backupImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.entries))throw Error('Файл не похож на резервную копию P2P PRO');if(!confirm('Заменить текущие данные резервной копией?'))return;entries=x.entries;p2pSettings={...p2pSettings,...x.settings};p2pImports=x.imports||[];await p2pPersist();p2pSetUI();renderAll();$('backupInfo').textContent='Копия восстановлена.'}catch(err){alert(err.message)}};
