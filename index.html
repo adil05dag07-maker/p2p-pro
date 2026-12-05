@@ -43,7 +43,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <h2>Планирование покупки</h2>
 <div class="grid">
 <div><label>Сумма покупки, ₽</label><input id="buyAmount" type="number" inputmode="decimal" value="100000"></div>
-<div><label>Цена покупки за 1 USDT, ₽</label><input id="buyRateInput" type="number" inputmode="decimal" value="83.50" step="0.0001"></div>
+<div><label>Цена покупки за 1 USDT, ₽</label><input id="buyRateInput" type="number" inputmode="decimal" value="83.50" step="0.0001"></div><input id="buyQty" type="hidden">
 </div>
 <div class="row"><span>Курс покупки</span><b id="buyRate">—</b></div>
 <div class="row"><span>Получено USDT после комиссии</span><b id="buyNetQty">—</b></div>
@@ -64,7 +64,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
 <h2>Проверить конкретную продажу</h2>
 <div class="grid">
 <div><label>Сумма продажи, ₽</label><input id="sellAmount" type="number" inputmode="decimal" value="110000"></div>
-<div><label>Цена продажи за 1 USDT, ₽</label><input id="sellRateInput" type="number" inputmode="decimal" value="88.00" step="0.0001"></div>
+<div><label>Цена продажи за 1 USDT, ₽</label><input id="sellRateInput" type="number" inputmode="decimal" value="88.00" step="0.0001"></div><input id="sellQty" type="hidden">
 </div>
 <div class="row"><span>Курс продажи</span><b id="sellRate">—</b></div>
 <div class="row"><span>Комиссия продажи (1,6%)</span><b id="sellFee">—</b></div>
